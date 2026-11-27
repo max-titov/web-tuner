@@ -47,3 +47,7 @@ For the original unit the idle reading was around 1350. The tuner opens after 50
 - `relay/` contains the Chrome capture process and RGB565 server. Only the staging site binds to loopback. The relay listens on the chosen LAN address.
 - `hardware/` contains the assembled Desk Alien STEP and the enclosure, bezel, display bracket, and leg STLs. Print three legs. This is the 8.5 mm display-stack design. The mechanical reference model uses an S3 outline, while the gifted firmware targets a C3.
 - `web/` is the original standalone browser grid. Run `node web/server.mjs` and open [the grid](http://127.0.0.1:8807/). It also includes earlier channel ideas. The physical dial uses the five pages in `staging/`.
+
+## Try the channels directly on an ESP32-S3
+
+The [headless S3 trial](experiments/README.md) fetches internet sources on the board, draws frames in RAM, and lets you inspect them as PNGs over USB. It is a separate sketch for evaluating what can run without the Mac relay. The five-channel production sketch above still targets the gifted XIAO ESP32-C3 and its round display.
