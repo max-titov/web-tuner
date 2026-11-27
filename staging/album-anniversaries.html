@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Web Tuner Staging · Album Anniversaries</title>
+  <link rel="stylesheet" href="staging.css">
+  <script type="module" src="album-anniversaries.js"></script>
+</head>
+<body>
+  <main class="workspace">
+    <header class="workspace-heading">
+      <p class="app-name">Web Tuner Staging</p>
+      <h1>Album Anniversaries</h1>
+      <nav class="scenes" aria-label="Staging scenes">
+        <a href="./">Seismograph</a>
+        <a href="sea-lions.html">Sea lions</a>
+        <a href="picture-of-the-day.html">Picture of the Day</a>
+        <a href="album-anniversaries.html" aria-current="page">Album Anniversaries</a>
+        <a href="wikipedia-edits.html">Wikipedia Edits</a>
+      </nav>
+    </header>
+
+    <section class="stage" aria-label="Round display preview">
+      <div class="screen-frame">
+        <div id="display" class="media-display album-display" aria-label="Album anniversary">
+          <p class="media-message" id="display-message">Finding albums…</p>
+          <div class="album-art" id="album-art" hidden>
+            <p id="cover-fallback">No cover</p>
+            <img id="cover" alt="" hidden>
+          </div>
+          <div class="album-text" id="album-text" hidden>
+            <p id="album-title" dir="auto"></p>
+            <p id="album-artist" dir="auto"></p>
+            <time id="album-year"></time>
+          </div>
+        </div>
+      </div>
+      <div class="stage-details">
+        <span id="feed-status" data-state="waiting" role="status">Loading…</span>
+        <span>240 × 240</span>
+      </div>
+    </section>
+
+    <aside class="editor" aria-label="Album Anniversaries details">
+      <div class="source-row">
+        <span id="release-day">Released on this day</span>
+        <a class="crop-link" href="?view=display">Display only</a>
+      </div>
+
+      <fieldset>
+        <legend>Playback</legend>
+        <label class="slider">Time per album
+          <input type="range" id="seconds" min="3" max="60" step="1">
+          <output id="seconds-value" for="seconds"></output>
+        </label>
+        <div class="media-links">
+          <button type="button" id="previous" disabled>Previous</button>
+          <button type="button" id="pause" disabled>Pause</button>
+          <button type="button" id="next" disabled>Next</button>
+          <button type="button" id="retry" hidden>Retry</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Text</legend>
+        <div class="sliders" id="text-controls"></div>
+        <label class="album-alignment">Alignment
+          <select id="alignment">
+            <option value="left">Left</option>
+            <option value="center">Center</option>
+            <option value="right">Right</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Cover</legend>
+        <div class="sliders" id="cover-controls"></div>
+      </fieldset>
+
+      <section class="media-details" id="album-details" aria-label="Current album" hidden>
+        <h2 id="details-title" dir="auto"></h2>
+        <p id="details-artist" dir="auto"></p>
+        <p id="details-date"></p>
+        <div class="media-links">
+          <a class="crop-link" id="album-source" target="_blank" rel="noopener noreferrer">Wikidata</a>
+          <a class="crop-link" id="art-source" target="_blank" rel="noopener noreferrer" hidden>Cover Art Archive</a>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button type="button" id="reset">Reset layout</button>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>

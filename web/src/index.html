@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#151d21">
+<meta name="description" content="Small live views of earthquakes, animals, the Bay Area, and the sky.">
+<title>Live Desk Grid</title>
+<style>
+:root {
+  color-scheme: dark;
+  --ink: #e9f4f2;
+  --muted: #9eb7b7;
+  --paper: #151d21;
+  --panel: #1a282d;
+  --line: #365056;
+  --mint: #a9ecd2;
+  --amber: #edc887;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: var(--ink); background: var(--paper); }
+main { margin: auto; width: min(100%, 82rem); padding: clamp(1.15rem, 3vw, 3rem) clamp(1rem, 3vw, 2.25rem) 2rem; }
+header { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 1rem; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(2.7rem, 7vw, 5rem); font-weight: 680; line-height: .97; letter-spacing: -.075em; }
+.local-time { color: var(--mint); font: 500 .88rem/1.4 var(--mono); }
+.local-time time { color: var(--ink); }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: 1.1rem 0; }
+button, a { font: inherit; }
+button { color: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+.filter, .action {
+  border: 1px solid var(--line); background: #18262c; border-radius: .43rem;
+  padding: .36rem .62rem; font-size: .875rem; font-weight: 600;
+}
+.filter:hover, .action:hover, .filter[aria-pressed="true"] { background: #2b4848; border-color: #6ca79b; }
+.count { color: var(--muted); font-size: .875rem; padding-left: .3rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, 240px); gap: .72rem; align-items: start; }
+.tile {
+  position: relative; isolation: isolate; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .56rem;
+  width: 240px; height: 240px; padding: .74rem;
+  border: 1px solid var(--line); border-radius: .7rem; background: var(--panel); overflow: hidden;
+}
+.tile[data-id="seismic"] { border-color: #589d89; background: #152722; }
+.tile[data-id="aquarium"] { background: #14262f; border-color: #486b7f; }
+.tile-head { display: flex; align-items: start; justify-content: space-between; gap: .25rem; }
+.tile h2 { font-size: .98rem; line-height: 1.2; letter-spacing: -.021em; }
+.state {
+  flex: none; padding: .14rem .31rem; border-radius: .28rem; border: 1px solid #425c64;
+  color: var(--muted); font: 600 .66rem/1.2 var(--mono);
+}
+.state[data-kind="data"], .state[data-kind="media"] { color: var(--mint); border-color: #46776d; }
+.state[data-kind="unavailable"] { color: #ffcea0; border-color: #816545; }
+.tile-body { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: .38rem; }
+.metric { overflow-wrap: anywhere; font-size: 1.85rem; line-height: .99; font-weight: 690; letter-spacing: -.055em; }
+.metric.long, .sub { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.metric.long { font-size: 1.25rem; line-height: 1.12; letter-spacing: -.035em; }
+.sub { color: var(--muted); font-size: .815rem; line-height: 1.25; overflow-wrap: anywhere; }
+.note { color: var(--muted); font-size: .83rem; line-height: 1.38; }
+.tile-footer { display: flex; min-height: 1rem; align-items: baseline; justify-content: space-between; gap: .35rem; font-size: .75rem; color: var(--muted); }
+.fresh { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-footer a, .inline-link { color: var(--mint); text-underline-offset: .16em; }
+.tile-footer a { flex: none; }
+.tile-footer div { display: flex; gap: .38rem; }
+.trace { position: relative; display: block; width: 100%; height: 99px; flex: 0 0 auto; border: 1px solid #375953; border-radius: .35rem; background: #111d1e; }
+.tile[data-id="seismic"] .trace { height: 110px; }
+.tile-image { display: block; min-height: 0; max-height: 130px; width: 100%; flex: 1 1 auto; object-fit: contain; border-radius: .35rem; background: #121b22; }
+.tile-image.photo { object-fit: cover; }
+.tile-image[data-large="true"] { max-height: 160px; }
+.tile[data-id="photo"] .tile-image { flex: 1 1 0; max-height: none; }
+.tile[data-id="photo"] .metric { font-size: .98rem; line-height: 1.15; -webkit-line-clamp: 2; }
+.photo-credit a { color: inherit; }
+.camera-card { position: relative; display: grid; align-items: end; min-height: 0; height: 100%; border-radius: .35rem; overflow: hidden; background: #233f52; }
+.camera-card .tile-image { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.camera-card iframe { display: block; width: 100%; height: 100%; border: 0; align-self: stretch; }
+.camera-action { position: relative; display: flex; justify-content: flex-start; gap: .35rem; padding: .6rem; background: linear-gradient(transparent,#0c1820d9); }
+.action { width: max-content; }
+a.action { color: inherit; text-decoration: none; }
+.small-action { padding: .08rem .3rem; font-size: .72rem; }
+.dialog { width: min(42rem, calc(100% - 1.5rem)); padding: 1rem; border: 1px solid #587581; border-radius: .8rem; color: var(--ink); background: var(--panel); }
+.dialog::backdrop { background: #081014c9; }
+.dialog-head { margin-bottom: .75rem; display: flex; justify-content: space-between; align-items: center; gap: .65rem; }
+.dialog h2 { font-size: 1.1rem; }
+.dialog-controls { display: flex; flex-wrap: wrap; gap: .45rem; margin: .75rem 0; }
+.dialog iframe { width: 100%; display: block; aspect-ratio: 16/9; min-height: 200px; border: 0; background: #101b24; }
+.dialog audio { width: 100%; }
+.dialog p { margin-top: .65rem; }
+.page-foot { margin-top: 1rem; font-size: .85rem; color: var(--muted); }
+.single-photo main { width: 240px; margin: 0; padding: 0; }
+.single-photo header, .single-photo .filters, .single-photo .page-foot { display: none; }
+.single-photo .tile { border-radius: 0; }
+@media (max-width: 33rem) {
+  main { padding-inline: .8rem; }
+  .grid { justify-content: center; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Live Desk</h1>
+    <p class="local-time">San Francisco <time id="clock"></time></p>
+  </header>
+  <nav id="filters" aria-label="Filter feeds" class="filters"></nav>
+  <section id="grid" class="grid" aria-label="Live display tiles"></section>
+  <p class="page-foot">Visible tiles refresh on their own. Source tiles link to the original feed.</p>
+</main>
+<dialog id="player" class="dialog">
+  <div class="dialog-head">
+    <h2 id="player-title"></h2>
+    <form method="dialog"><button class="action">Close</button></form>
+  </div>
+  <div id="player-body"></div>
+</dialog>
+<script>
+'use strict';
+
+const feed = (id, name, group, sec, source, open) => ({id, name, group, sec, source, open, mode:'data'});
+const source = (id, name, group, label, note, url, extra) => ({id, name, group, label, note, source:url, open:extra, mode:'source'});
+const items = [
+  feed('seismic','Seismograph','Nature',60,'https://service.earthscope.org/fdsnws/dataselect/1/','https://earthquake.usgs.gov/monitoring/seismograms/36'),
+  {id:'aquarium',name:'Aquarium window',group:'Nature',mode:'camera',source:'https://www.calacademy.org/learn-explore/animal-webcams/live-penguin-cams',open:'https://www.montereybayaquarium.org/cams-videos/live-cams/jelly-cam'},
+  feed('tide','Golden Gate tide','Bay Area',120,'https://tidesandcurrents.noaa.gov/stationhome.html?id=9414290'),
+  feed('battery','California batteries','Bay Area',300,'https://www.caiso.com/todays-outlook/supply'),
+  feed('planes','Planes over SF','Bay Area',180,'https://www.adsb.lol/docs/open-data/api','https://sf-plane-spotter.maxtitov.chatgpt.site'),
+  {id:'wiki',name:'Wikipedia edits',group:'Internet',mode:'wiki',source:'https://wikitech.wikimedia.org/wiki/Event_Platform/EventStreams',open:'https://wiki-edit-radio.maxtitov.chatgpt.site'},
+  feed('quake','Latest Bay Area quake','Bay Area',120,'https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php'),
+  feed('album','Album anniversaries','Daily',1800,'https://www.wikidata.org/','https://album-anniversary.maxtitov.chatgpt.site'),
+  feed('photo','Picture of the Day','Daily',1800,'https://commons.wikimedia.org/wiki/Commons:Picture_of_the_day'),
+  feed('birds','Birds heard nearby','Nature',150,'https://app.birdweather.com/api/index.html'),
+  feed('departures','Embarcadero departures','Bay Area',60,'https://api.bart.gov/docs/etd/etd.aspx','https://511.org/open-data/transit'),
+  feed('bikes','Bay Wheels','Bay Area',120,'https://docs.citybik.es/api/'),
+  feed('iss','Space station','Space',30,'https://docs.wheretheiss.at/w/developer'),
+  feed('river','Sacramento River','Nature',300,'https://api.waterdata.usgs.gov/'),
+  feed('sightings','Wildlife sightings','Nature',600,'https://api.inaturalist.org/v1/docs/','https://ebird.org/region/US-CA-075'),
+  feed('sfo','SFO traffic status','Bay Area',120,'https://nasstatus.faa.gov/'),
+  feed('roads','SF traffic camera','Bay Area',120,'https://cwwp2.dot.ca.gov/documentation/cctv/cctv.htm'),
+  feed('radio','Groove Salad','Internet',60,'https://somafm.com/groovesalad/played','https://www.radio-browser.info/'),
+  {id:'solar',name:'The Sun',group:'Space',mode:'solar',source:'https://sdo.gsfc.nasa.gov/data/aiahmi/'},
+  feed('earth','Earth from space','Space',1800,'https://epic.gsfc.nasa.gov/about/api'),
+  feed('daylight','Moon and daylight','Space',900,'https://sunrise-sunset.org/api'),
+  feed('launch','Next rocket launch','Space',1800,'https://ll.thespacedevs.com/docs'),
+  feed('map','OpenStreetMap edits','Internet',300,'https://wiki.openstreetmap.org/wiki/Planet.osm/diffs'),
+  feed('history','Today in history','Daily',1800,'https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries','https://www.loc.gov/research-centers/main/researcher-resources/today-in-history/'),
+  feed('news','Bay Bridge in the news','Internet',900,'https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/'),
+  {id:'bluesky',name:'Bluesky topic pulse',group:'Internet',mode:'pulse',source:'https://github.com/bluesky-social/jetstream/blob/main/docs/README.md'},
+  source('ships','Ships at the Golden Gate','Bay Area','API key','Live vessel positions and headings. AISStream requires a WebSocket API key.','https://aisstream.io/documentation'),
+  source('whales','Whales near SF','Nature','By inquiry','Daily regional whale-presence reports. Contact Whale Safe for API access.','https://whalesafe.com/get-involved/'),
+  source('hydrophone','Underwater sound','Nature','Audio','Listen to underwater microphones in Monterey Bay or Puget Sound.','https://www.mbari.org/project/soundscape-listening-room/','https://live.orcasound.net/listen'),
+  source('gliders','Ocean robots','Nature','Source','Follow profiling gliders and see each deployment’s latest dive data.','https://gliders.ioos.us/'),
+  source('drifters','Pacific drifters','Nature','Source','Follow surface buoys carried by ocean currents.','https://www.aoml.noaa.gov/phod/gdp/erddap/index.php'),
+  source('salmon','Salmon crossing','Nature','Daily','Daily adult fish counts at Columbia Basin dams.','https://www.cbr.washington.edu/dart/query/adult_daily'),
+  source('geyser','Old Faithful','Nature','Webcam','The National Park Service runs a live view of the geyser basin.','https://www.nps.gov/media/webcam/view.htm?id=AF555E5C-BE40-FE91-52E98E0EDD833B68'),
+  source('meteors','Meteor detections','Space','6-hourly','New radiant plots show where observed meteors appeared to come from.','https://globalmeteornetwork.org/data/'),
+  feed('dsn','Deep Space Network','Space',45,'https://eyes.jpl.nasa.gov/apps/dsn-now/'),
+  source('particles','Particles in the air','Bay Area','API key','Look up the latest PM₂.₅ measurement from a nearby sensor.','https://docs.openaq.org/resources/latest'),
+  source('fires','Fire detections','Nature','API key','Satellite hotspot reports arrive after an overpass. NASA requires a MAP_KEY.','https://firms.modaps.eosdis.nasa.gov/api/'),
+];
+const $ = id => document.getElementById(id);
+const player = $('player');
+const cards = new Map();
+const clock = new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',weekday:'short',hour:'numeric',minute:'2-digit',second:'2-digit'});
+const pacificDate = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'});
+const countdown = new Intl.RelativeTimeFormat('en',{numeric:'auto'});
+const photoOnly = new URLSearchParams(window.location.search).get('tile') === 'photo';
+if (photoOnly) document.documentElement.classList.add('single-photo');
+const penguins = {id:'eFak1bHw6Us',name:'Cal Academy live underwater penguin cam',source:'https://www.calacademy.org/learn-explore/animal-webcams/live-penguin-cams'};
+const reefCam = 'https://www.calacademy.org/learn-explore/animal-webcams/philippine-coral-reef-cam';
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+function link(label, url, className) {
+  const a = el('a',className,label);
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  return a;
+}
+function button(label, fn) {
+  const element = el('button','action',label);
+  element.type = 'button';
+  element.addEventListener('click',fn);
+  return element;
+}
+function status(card, label, kind) {
+  card.state.textContent = label;
+  card.state.dataset.kind = kind;
+}
+function localDay() { return pacificDate.format(new Date()); }
+function relativeTime(value) {
+  if (!value) return '';
+  const delta = (new Date(value).getTime() - Date.now()) / 1000;
+  if (!Number.isFinite(delta)) return '';
+  if (Math.abs(delta) < 90) return countdown.format(Math.round(delta),'second');
+  if (Math.abs(delta) < 5400) return countdown.format(Math.round(delta/60),'minute');
+  if (Math.abs(delta) < 86400) return countdown.format(Math.round(delta/3600),'hour');
+  return countdown.format(Math.round(delta/86400),'day');
+}
+function img(url, alt, crop = false) {
+  const element = el('img', 'tile-image' + (crop ? ' photo' : ''));
+  element.src = url;
+  element.alt = alt || '';
+  element.referrerPolicy = 'no-referrer';
+  element.addEventListener('error', () => element.remove());
+  return element;
+}
+function trace(data, wave) {
+  const canvas = el('canvas','trace');
+  canvas.width = 428;
+  canvas.height = 200;
+  canvas.role = 'img';
+  canvas.setAttribute('aria-label',wave ? 'Recorded ground-motion waveform over three minutes' : 'Recent measurements plotted over time');
+  const ctx = canvas.getContext('2d');
+  const width = canvas.width;
+  const height = canvas.height;
+  ctx.strokeStyle = '#304c47';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 6; i++) {
+    ctx.beginPath(); ctx.moveTo(i*width/6,0); ctx.lineTo(i*width/6,height); ctx.stroke();
+  }
+  for (let i = 1; i < 4; i++) {
+    ctx.beginPath(); ctx.moveTo(0,i*height/4); ctx.lineTo(width,i*height/4); ctx.stroke();
+  }
+  const flat = wave ? data.flat() : data;
+  const low = Math.min(...flat);
+  const high = Math.max(...flat);
+  const y = p => height - 10 - (p - low) / Math.max(1, high - low) * (height - 20);
+  ctx.strokeStyle = '#a4f0ce';
+  ctx.lineWidth = wave ? 1.6 : 2.6;
+  ctx.beginPath();
+  data.forEach((p,i) => {
+    const x = 5+(width-10)*i/Math.max(1,data.length-1);
+    if (wave) {
+      ctx.moveTo(x,y(p[0]));
+      ctx.lineTo(x,y(p[1])-1);
+    } else if (i === 0) ctx.moveTo(x,y(p));
+    else ctx.lineTo(x,y(p));
+  });
+  ctx.stroke();
+  return canvas;
+}
+function cameraFrame(camera) {
+  const frame = el('iframe');
+  frame.title = camera.name;
+  frame.src = 'https://www.youtube.com/embed/' + camera.id + '?autoplay=1&mute=1&rel=0';
+  frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  frame.allowFullscreen = true;
+  return frame;
+}
+function openCamera(camera) {
+  $('player-title').textContent = 'Aquarium window';
+  const controls = el('div','dialog-controls');
+  const footer = el('p','note');
+  const jelly = 'https://www.montereybayaquarium.org/cams-videos/live-cams/jelly-cam';
+  controls.append(link('Monterey jelly cam',jelly,'inline-link'));
+  footer.append(link('Open this camera at the source',camera.source,'inline-link'));
+  $('player-body').replaceChildren(cameraFrame(camera),controls,footer);
+  player.showModal();
+}
+function openRadio() {
+  $('player-title').textContent = 'Groove Salad';
+  const audio = el('audio');
+  audio.controls = true;
+  audio.src = 'https://ice2.somafm.com/groovesalad-128-mp3';
+  $('player-body').replaceChildren(audio);
+  player.showModal();
+  void audio.play().catch(()=>{});
+}
+player.addEventListener('close',()=> $('player-body').replaceChildren());
+
+function makeCard(item) {
+  const node = el('article','tile');
+  node.dataset.id = item.id;
+  const head = el('div','tile-head');
+  const state = el('span','state');
+  const body = el('div','tile-body');
+  const footer = el('div','tile-footer');
+  const fresh = el('span','fresh');
+  const links = el('div');
+  if (item.mode !== 'source') links.append(link('Source',item.source));
+  if (item.open) links.append(link(item.id === 'seismic' ? 'Bay trace' : item.id === 'aquarium' ? 'Jellies' : 'More',item.open));
+  head.append(el('h2','',item.name),state);
+  footer.append(fresh,links);
+  node.append(head,body,footer);
+  const card = {node,state,body,fresh,item,visible:false,due:0,last:null,albumIndex:0,animationAt:0};
+  if (item.mode === 'source') {
+    status(card,item.label,'source');
+    body.append(el('p','note',item.note),link('Open source',item.source,'inline-link'));
+  } else if (item.mode === 'camera') {
+    status(card,'Camera','media');
+    const view = el('div','camera-card');
+    const poster = img('https://www.calacademy.org/sites/default/files/assets/images/exhibits/penguins_3078x2052_two-penguins-swimming-eye-level_082917.jpg','Penguins swimming at the California Academy of Sciences',true);
+    const controls = el('div','camera-action');
+    function watch(camera) {
+      view.replaceChildren(cameraFrame(camera));
+      links.firstElementChild.href = camera.source;
+      const large = button('Larger',()=>{
+        view.replaceChildren(poster,controls);
+        fresh.textContent = 'Cal Academy';
+        openCamera(camera);
+      });
+      large.classList.add('small-action');
+      const back = button('Change',()=>{
+        view.replaceChildren(poster,controls);
+        fresh.textContent = 'Cal Academy';
+      });
+      back.classList.add('small-action');
+      fresh.replaceChildren(large,document.createTextNode(' '),back);
+    }
+    controls.append(button('Penguins',()=>watch(penguins)),link('Reef cam',reefCam,'action'));
+    view.append(poster,controls);
+    body.append(view);
+    fresh.textContent = 'Cal Academy';
+  } else if (item.mode === 'pulse') {
+    status(card,'On demand','source');
+    body.append(el('p','note','Count posts mentioning San Francisco during a 20-second sample.'),button('Sample live posts',()=>samplePosts(card)));
+  } else {
+    status(card,'Waiting','source');
+    body.append(el('p','note','Waiting for feed…'));
+  }
+  $('grid').append(node);
+  cards.set(item.id,card);
+  return card;
+}
+function render(card, value) {
+  const {item,body,fresh} = card;
+  if (item.id === 'album' && Array.isArray(value.items) && value.items.length) {
+    const album = value.items[card.albumIndex % value.items.length];
+    value = {title:album.title,sub:[album.artist,album.date.slice(0,4)].filter(Boolean).join(' · '),image:album.cover,url:album.link,label:'Daily'};
+  }
+  const nodes = [];
+  if (Array.isArray(value.trace) && value.trace.length > 1) nodes.push(trace(value.trace, item.id === 'seismic'));
+  if (value.image) {
+    const photo = img(value.image,value.alt,item.id === 'roads' || item.id === 'sightings');
+    if (!value.title) photo.dataset.large = 'true';
+    nodes.push(photo);
+  }
+  if (value.title) {
+    const metric = el('div','metric' + (value.title.length > 19 || value.image || value.trace ? ' long' : ''));
+    metric.title = value.title;
+    metric.append(value.url ? link(value.title,value.url,'inline-link') : document.createTextNode(value.title));
+    nodes.push(metric);
+  }
+  if (value.sub) nodes.push(el('p','sub',value.sub));
+  if (item.id === 'radio') nodes.push(button('Listen',openRadio));
+  if (!nodes.length) nodes.push(el('p','note','No matching reports in this sample.'));
+  body.replaceChildren(...nodes);
+  card.sampleTime = value.time;
+  fresh.textContent = value.time ? relativeTime(value.time) : (value.stamp || '');
+  if (item.id === 'photo') fresh.removeAttribute('title');
+  if (item.id === 'photo' && (value.credit || value.license)) {
+    const credit = value.credit && value.license ? value.credit+' · ' : value.credit || '';
+    fresh.classList.add('photo-credit');
+    fresh.title = credit+(value.license || '');
+    fresh.replaceChildren(document.createTextNode(credit));
+    if (value.license && value.licenseUrl) fresh.append(link(value.license,value.licenseUrl));
+    else if (value.license) fresh.append(document.createTextNode(value.license));
+  }
+  status(card,value.label || 'Updated','data');
+}
+function photoUrl(value, hosts) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && hosts.includes(url.hostname) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+function commonsPhoto(featured, day) {
+  if (!featured) return {title:'No picture listed yet',sub:'Wikimedia Commons',stamp:day,label:'Today'};
+
+  const filename = featured.title?.replace(/^File:/i,'').replace(/\.[a-z0-9]+$/i,'').replaceAll('_',' ');
+  const title = (featured.structured?.captions?.en || featured.description?.text || filename || 'Picture of the Day')
+    .trim().split(/\s+/).slice(0,18).join(' ');
+  return {
+    title,
+    image:photoUrl(featured.thumbnail?.source,['thumb.wikimedia.org','upload.wikimedia.org']),
+    alt:title,
+    url:photoUrl(featured.file_page,['commons.wikimedia.org']),
+    credit:featured.artist?.text || featured.artist?.name,
+    license:featured.license?.type,
+    licenseUrl:photoUrl(featured.license?.url,['creativecommons.org','www.gnu.org','gnu.org']),
+    stamp:day,
+    label:'Today',
+  };
+}
+async function refresh(card) {
+  const {item} = card;
+  const isPhoto = item.id === 'photo';
+  const photoDay = isPhoto ? localDay() : null;
+  if (card.loading || (Date.now() < card.due && (!isPhoto || card.photoDay === photoDay))) return;
+  card.photoDay = photoDay;
+  card.loading = true;
+  card.due = Date.now() + item.sec * 1000;
+  try {
+    const url = isPhoto
+      ? 'https://en.wikipedia.org/api/rest_v1/feed/featured/'+photoDay.replaceAll('-','/')
+      : './api/feed/' + item.id + '?day=' + localDay();
+    const response = await fetch(url,{signal:AbortSignal.timeout(19000)});
+    if (!response.ok) throw new Error('Feed request failed');
+    const data = await response.json();
+    const result = isPhoto ? commonsPhoto(data.image,photoDay) : data;
+    card.last = result;
+    render(card,result);
+  } catch {
+    status(card,card.last ? 'Delayed' : 'Unavailable','unavailable');
+    if (!card.last) card.body.replaceChildren(el('p','note','The feed didn’t respond. This tile will retry.'));
+  } finally {
+    card.loading = false;
+  }
+}
+function startWiki(card) {
+  if (card.stream || !('EventSource' in window) || document.hidden) return;
+  const stream = new EventSource('https://stream.wikimedia.org/v2/stream/recentchange');
+  card.stream = stream;
+  stream.onmessage = message => {
+    try {
+      const change = JSON.parse(message.data);
+      if (change.server_name !== 'en.wikipedia.org' || change.namespace !== 0 || change.bot ||
+          change.meta?.domain === 'canary' || typeof change.title !== 'string') return;
+      if (Date.now() - card.due < 4000) return;
+      card.due = Date.now();
+      const article = new URL('/wiki/'+encodeURIComponent(change.title.replaceAll(' ','_')),'https://en.wikipedia.org');
+      card.last = {title:change.title,sub:'English Wikipedia',url:article.href,time:change.timestamp*1000,label:'Live'};
+      render(card,card.last);
+    } catch {}
+  };
+  stream.onerror = () => status(card,'Reconnecting','unavailable');
+}
+function stopWiki(card) {
+  if (!card) return;
+  card.stream?.close();
+  card.stream = null;
+}
+function samplePosts(card) {
+  if (card.socket) return;
+  let matches = 0;
+  let scanned = 0;
+  let ended = false;
+  const socket = new WebSocket('wss://jetstream2.us-west.bsky.network/subscribe?wantedCollections=app.bsky.feed.post');
+  card.socket = socket;
+  status(card,'Sampling','data');
+  card.body.replaceChildren(el('div','metric','0 posts'),el('p','sub','Matching “San Francisco”'));
+  function finish() {
+    if (ended) return;
+    ended = true;
+    clearTimeout(timeout);
+    socket.close();
+    card.socket = null;
+    status(card,scanned ? 'Sampled' : 'Unavailable',scanned ? 'data' : 'unavailable');
+    card.body.replaceChildren(el('div','metric',matches+' posts'),el('p','sub',scanned ? 'Matched “San Francisco” in this sample' : 'The stream didn’t respond.'),button('Sample again',()=>samplePosts(card)));
+  }
+  const timeout = setTimeout(finish,20000);
+  socket.onmessage = event => {
+    try {
+      const data = JSON.parse(event.data);
+      scanned++;
+      if (!/san francisco/i.test(data.commit?.record?.text ?? '')) return;
+      matches++;
+      card.body.querySelector('.metric').textContent = matches+' posts';
+    } catch {}
+  };
+  socket.onerror = finish;
+  socket.onclose = finish;
+}
+const observer = new IntersectionObserver(entries => {
+  for (const {target,isIntersecting} of entries) {
+    const card = cards.get(target.dataset.id);
+    card.visible = isIntersecting;
+    if (!isIntersecting && card.item.mode === 'wiki') stopWiki(card);
+  }
+},{rootMargin:'60px'});
+for (const item of items) {
+  if (photoOnly && item.id !== 'photo') continue;
+  const card = makeCard(item);
+  if (item.mode !== 'source' && item.mode !== 'camera') observer.observe(card.node);
+}
+const categories = ['All','Bay Area','Nature','Space','Internet','Daily'];
+const count = el('span','count');
+function setFilter(category) {
+  const children = [...$('filters').querySelectorAll('button')];
+  for (const control of children) control.setAttribute('aria-pressed',String(control.textContent === category));
+  let shown = 0;
+  for (const card of cards.values()) {
+    card.node.hidden = category !== 'All' && card.item.group !== category;
+    if (!card.node.hidden) shown++;
+    if (card.node.hidden && card.stream) stopWiki(card);
+  }
+  count.textContent = shown+' feeds';
+}
+for (const name of categories) {
+  const control = el('button','filter',name);
+  control.type = 'button';
+  control.addEventListener('click',()=>setFilter(name));
+  $('filters').append(control);
+}
+$('filters').append(count);
+setFilter('All');
+function update() {
+  const now = Date.now();
+  $('clock').textContent = clock.format(now);
+  for (const card of cards.values()) {
+    if (card.node.hidden || !card.visible || document.hidden) continue;
+    if (card.sampleTime) card.fresh.textContent = relativeTime(card.sampleTime);
+    if (card.item.mode === 'data') void refresh(card);
+    else if (card.item.mode === 'wiki') startWiki(card);
+    else if (card.item.mode === 'solar' && now >= card.due) {
+      card.due = now + 600000;
+      render(card,{image:'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0171.jpg?v='+Math.floor(now/600000),alt:'Latest SDO image of the Sun in extreme ultraviolet',sub:'NASA SDO · AIA 171 Å',label:'Latest'});
+    }
+    if (card.item.id === 'album' && card.last?.items?.length > 1 && now - card.animationAt > 10000) {
+      if (card.animationAt) card.albumIndex++;
+      card.animationAt = now;
+      render(card,card.last);
+    }
+  }
+}
+document.addEventListener('visibilitychange',()=>{
+  if (document.hidden) stopWiki(cards.get('wiki'));
+  else update();
+});
+setInterval(update,1000);
+update();
+</script>
+</body>
+</html>

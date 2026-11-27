@@ -1,0 +1,6 @@
+{
+  "name": "web-tuner-relay",
+  "private": true,
+  "scripts": { "start": "node relay.cjs" },
+  "dependencies": { "playwright": "1.62.1", "pngjs": "7.0.0" }
+}

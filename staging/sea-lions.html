@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Web Tuner Staging · Sea lions</title>
+  <link rel="stylesheet" href="staging.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.light.min.js"></script>
+  <script type="module" src="sea-lions.js"></script>
+</head>
+<body>
+  <main class="workspace">
+    <header class="workspace-heading">
+      <p class="app-name">Web Tuner Staging</p>
+      <h1>Sea lions</h1>
+      <nav class="scenes" aria-label="Staging scenes">
+        <a href="./">Seismograph</a>
+        <a href="sea-lions.html" aria-current="page">Sea lions</a>
+        <a href="picture-of-the-day.html">Picture of the Day</a>
+        <a href="album-anniversaries.html">Album Anniversaries</a>
+        <a href="wikipedia-edits.html">Wikipedia Edits</a>
+      </nav>
+    </header>
+
+    <section class="stage" aria-label="Round display preview">
+      <div class="screen-frame">
+        <div class="camera-view" id="camera-view">
+          <video autoplay muted playsinline aria-label="Live video from Pier 39"></video>
+        </div>
+      </div>
+      <div class="stage-details">
+        <span id="feed-status" data-state="waiting" role="status">Connecting to Pier 39</span>
+        <span>240 × 240</span>
+      </div>
+    </section>
+
+    <aside class="editor" aria-label="Preview controls">
+      <div class="source-row">
+        <span>Pier 39</span>
+        <a class="crop-link" id="display-link" href="?view=display">Display only</a>
+      </div>
+
+      <fieldset>
+        <legend>Crop</legend>
+        <div class="sliders">
+          <label class="slider">Zoom
+            <input type="range" id="zoom" min="1.35" max="5" step=".05">
+            <output for="zoom"></output>
+          </label>
+          <label class="slider">Left / right
+            <input type="range" id="x" min="0" max="100" step="1">
+            <output for="x"></output>
+          </label>
+          <label class="slider">Up / down
+            <input type="range" id="y" min="0" max="100" step="1">
+            <output for="y"></output>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><label for="crop-link">Import saved crop</label></legend>
+        <form id="import" class="import-row">
+          <input type="text" id="crop-link" placeholder="Display-only link or crop values" required maxlength="300">
+          <button type="submit">Import</button>
+        </form>
+        <p class="crop-feedback" id="crop-feedback" role="status"></p>
+      </fieldset>
+
+      <div class="actions">
+        <button type="button" id="reset-crop">Reset crop</button>
+        <button type="button" id="save-default" class="primary">Save as default</button>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>

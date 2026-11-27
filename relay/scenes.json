@@ -1,0 +1,17 @@
+{
+  "seismograph": {
+    "waveX": 0,
+    "waveY": 120,
+    "waveWidth": 224,
+    "waveHeight": 155,
+    "waveGain": 2.5,
+    "waveStroke": 2.5,
+    "peakY": 210,
+    "peakSize": 30,
+    "traceColor": "#adf0cc",
+    "gridColor": "#517364",
+    "peakColor": "#adf0cc",
+    "backgroundColor": "#101d17"
+  },
+  "seaLionsCrop": [1.35, 26, 6]
+}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Web Tuner Staging · Picture of the Day</title>
+  <link rel="stylesheet" href="staging.css">
+  <script type="module" src="picture-of-the-day.js"></script>
+</head>
+<body>
+  <main class="workspace">
+    <header class="workspace-heading">
+      <p class="app-name">Web Tuner Staging</p>
+      <h1>Picture of the Day</h1>
+      <nav class="scenes" aria-label="Staging scenes">
+        <a href="./">Seismograph</a>
+        <a href="sea-lions.html">Sea lions</a>
+        <a href="picture-of-the-day.html" aria-current="page">Picture of the Day</a>
+        <a href="album-anniversaries.html">Album Anniversaries</a>
+        <a href="wikipedia-edits.html">Wikipedia Edits</a>
+      </nav>
+    </header>
+
+    <section class="stage" aria-label="Round display preview">
+      <div class="screen-frame">
+        <div id="display" class="media-display photo-display">
+          <p class="media-message" id="display-message">Loading picture…</p>
+          <img id="photo" alt="" hidden>
+        </div>
+      </div>
+      <div class="stage-details">
+        <span id="feed-status" data-state="waiting" role="status">Loading…</span>
+        <span>240 × 240</span>
+      </div>
+    </section>
+
+    <aside class="editor" aria-label="Picture of the Day details">
+      <div class="source-row">
+        <span>Wikimedia Commons</span>
+        <a class="crop-link" href="?view=display">Display only</a>
+      </div>
+      <section class="media-details" aria-label="Photo credit">
+        <h2 id="photo-title">Picture of the Day</h2>
+        <p id="photo-credit"></p>
+        <div class="media-links">
+          <a class="crop-link" id="photo-source" target="_blank" rel="noopener noreferrer" hidden>Original photo</a>
+          <a class="crop-link" id="photo-license" target="_blank" rel="noopener noreferrer" hidden></a>
+          <button type="button" id="retry" hidden>Retry</button>
+        </div>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

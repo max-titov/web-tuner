@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Web Tuner Staging · Seismograph</title>
+  <link rel="stylesheet" href="staging.css">
+  <script src="vendor/seedlink-decoder.js" defer></script>
+  <script type="module" src="staging.js"></script>
+</head>
+<body>
+  <main class="workspace">
+    <header class="workspace-heading">
+      <p class="app-name">Web Tuner Staging</p>
+      <h1>Seismograph</h1>
+      <nav class="scenes" aria-label="Staging scenes">
+        <a href="./" aria-current="page">Seismograph</a>
+        <a href="sea-lions.html">Sea lions</a>
+        <a href="picture-of-the-day.html">Picture of the Day</a>
+        <a href="album-anniversaries.html">Album Anniversaries</a>
+        <a href="wikipedia-edits.html">Wikipedia Edits</a>
+      </nav>
+    </header>
+
+    <section class="stage" aria-label="Round display preview">
+      <div class="screen-frame">
+        <canvas id="display" width="240" height="240" role="img"
+          aria-label="Circular seismograph trace and peak vertical ground velocity over the last 20 seconds"></canvas>
+      </div>
+      <div class="stage-details">
+        <span id="feed-status" data-state="waiting" role="status">Connecting to MCCM</span>
+        <span>240 × 240</span>
+      </div>
+    </section>
+
+    <aside class="editor" aria-label="Preview controls">
+      <div class="source-row">
+        <label for="source">Signal</label>
+        <select id="source">
+          <option value="live">MCCM live</option>
+          <option value="test">Test signal</option>
+          <option value="replay">Livermore quake replay</option>
+        </select>
+      </div>
+
+      <fieldset id="replay-controls" hidden>
+        <legend>Recorded earthquake</legend>
+        <a class="crop-link" id="replay-event" target="_blank" rel="noopener noreferrer"></a>
+        <p class="units" id="replay-date"></p>
+        <label class="replay-station">Station
+          <select id="replay-station"></select>
+        </label>
+        <label class="slider replay-timeline">Event time
+          <input type="range" id="replay-timeline" min="-5000" step="100">
+          <output id="replay-offset" for="replay-timeline"></output>
+        </label>
+        <p class="units" id="replay-peak"></p>
+        <div class="replay-actions">
+          <button type="button" id="replay-play" class="primary">Play from start</button>
+          <button type="button" id="replay-show-peak">Show peak</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Waveform</legend>
+        <div id="wave-controls" class="sliders"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Peak number</legend>
+        <p class="units">20-second peak in µm/s</p>
+        <div id="peak-controls" class="sliders"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Colors</legend>
+        <div id="color-controls" class="colors"></div>
+      </fieldset>
+
+      <div class="actions">
+        <button type="button" id="reset">Reset layout</button>
+        <button type="button" id="export" class="primary">Export layout</button>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>

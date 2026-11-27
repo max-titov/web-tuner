@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Web Tuner Staging · Wikipedia Edits</title>
+  <link rel="stylesheet" href="staging.css">
+  <script type="module" src="wikipedia-edits.js"></script>
+</head>
+<body>
+  <main class="workspace">
+    <header class="workspace-heading">
+      <p class="app-name">Web Tuner Staging</p>
+      <h1>Wikipedia Edits</h1>
+      <nav class="scenes" aria-label="Staging scenes">
+        <a href="./">Seismograph</a>
+        <a href="sea-lions.html">Sea lions</a>
+        <a href="picture-of-the-day.html">Picture of the Day</a>
+        <a href="album-anniversaries.html">Album Anniversaries</a>
+        <a href="wikipedia-edits.html" aria-current="page">Wikipedia Edits</a>
+      </nav>
+    </header>
+
+    <section class="stage" aria-label="Round display preview">
+      <div class="screen-frame">
+        <div id="display" class="media-display wiki-display">
+          <img id="article-image" alt="" hidden>
+          <div class="wiki-caption">
+            <p class="wiki-title" id="article-title" dir="auto">Waiting for an edit…</p>
+            <p class="wiki-label">Latest Wikipedia edit</p>
+          </div>
+        </div>
+      </div>
+      <div class="stage-details">
+        <span id="feed-status" data-state="waiting" role="status">Connecting…</span>
+        <span>240 × 240</span>
+      </div>
+    </section>
+
+    <aside class="editor" aria-label="Wikipedia links">
+      <div class="source-row">
+        <span>English Wikipedia</span>
+        <a class="crop-link" href="?view=display">Display only</a>
+      </div>
+      <div class="media-details media-links">
+        <a class="crop-link" id="article-source" target="_blank" rel="noopener noreferrer" hidden>Open article</a>
+        <a class="crop-link" id="image-source" target="_blank" rel="noopener noreferrer" hidden>Image credit</a>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>
