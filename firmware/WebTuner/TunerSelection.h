@@ -9,7 +9,7 @@ namespace WebTuner {
 constexpr uint32_t wakeThreshold = 1400;
 constexpr uint32_t wakeHoldMs = 500;
 constexpr uint8_t releaseSamples = 3;
-constexpr std::array<uint32_t, 5> channelThresholds = {1500, 1700, 2600, 5100, 7600};
+constexpr std::array<uint32_t, 5> channelThresholds = {1500, 1700, 2600, 4000, 7600};
 constexpr uint8_t idleWindowSamples = 25;
 constexpr uint32_t idleWakeMargin = 36;
 constexpr uint32_t idleReleaseMargin = 24;
