@@ -1,6 +1,6 @@
 const queryOrigin = 'https://query.wikidata.org/sparql';
 const entitiesOrigin = 'https://www.wikidata.org/w/api.php';
-const catalogAgent = 'AlbumAnniversary/1.0 (https://live-desk-grid.maxtitov.chatgpt.site/)';
+const catalogAgent = 'AlbumAnniversary/1.0 (https://github.com/max-titov/web-tuner)';
 const mbidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const albumId = row => row.album?.value?.match(/\/entity\/(Q\d+)$/)?.[1];
 
@@ -130,7 +130,7 @@ function selectAlbums(rows, requestedDate, before) {
   return diverse;
 }
 
-async function albumsResponse(search) {
+export async function albumsResponse(search) {
   const date = search.get('date');
   const before = Number(search.get('before'));
   if (!calendarDate(date) || !Number.isInteger(before) || before < 1951 || before > new Date().getUTCFullYear() + 1) {

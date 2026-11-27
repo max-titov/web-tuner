@@ -47,15 +47,15 @@ struct NoisePoint {
 
 struct Scene {
   const char *name;
-  const char *url;
+  const char *path;
 };
 
 constexpr Scene scenes[] = {
-  {"Seismograph", "http://192.168.4.95:8806/seismograph.rgb565"},
-  {"Sea lions", "http://192.168.4.95:8806/sea-lions.rgb565"},
-  {"Picture of the Day", "http://192.168.4.95:8806/picture-of-the-day.rgb565"},
-  {"Album Anniversaries", "http://192.168.4.95:8806/album-anniversaries.rgb565"},
-  {"Wikipedia Edits", "http://192.168.4.95:8806/wikipedia-edits.rgb565"},
+  {"Seismograph", "/seismograph.rgb565"},
+  {"Sea lions", "/sea-lions.rgb565"},
+  {"Picture of the Day", "/picture-of-the-day.rgb565"},
+  {"Album Anniversaries", "/album-anniversaries.rgb565"},
+  {"Wikipedia Edits", "/wikipedia-edits.rgb565"},
 };
 constexpr size_t sceneCount = sizeof(scenes) / sizeof(scenes[0]);
 static_assert(sceneCount == WebTuner::channelThresholds.size(), "Every channel needs a scene");
@@ -72,6 +72,7 @@ WebServer server(80);
 struct Credentials {
   char ssid[33];
   char password[64];
+  uint32_t relayIP;
 };
 
 enum class State { Starting, Setup, Connecting, Online };
@@ -85,6 +86,7 @@ bool lastTouchLow = false;
 bool panelReady = false;
 bool backlightPwm = false;
 bool settingsReady = false;
+std::atomic<uint32_t> activeRelayIP{0};
 std::atomic_bool timeSynced{false};
 char setupPassword[13];
 uint32_t connectAt = 0;
@@ -144,6 +146,7 @@ button{background:#a5ecc2;color:#102318;font-weight:650;cursor:pointer}
 <form action="/connect" method="post">
 <label>Network name<input name="ssid" required maxlength="32" autocomplete="off"></label>
 <label>Password<input name="password" type="password" maxlength="63" autocomplete="off"></label>
+<label>Mac relay IP<input name="relay" required maxlength="15" placeholder="Shown by the Mac relay" autocomplete="off"></label>
 <button type="submit">Connect</button>
 </form>
 </main></body>
@@ -280,6 +283,14 @@ void drawTuner(bool reset) {
     displayedChannel = channel;
   }
   drawNoise();
+  static uint32_t lastReadingAt = 0;
+  if (reset || millis() - lastReadingAt >= 150) {
+    lastReadingAt = millis();
+    char reading[20];
+    snprintf(reading, sizeof(reading), "%lu ticks", (unsigned long)lastAntennaTicks);
+    display.fillRect(55, 186, 130, 18, BLACK);
+    centered(reading, 186, 2);
+  }
 }
 
 void drawScreen() {
@@ -312,6 +323,7 @@ void drawScreen() {
       centered(channel, 96, 2);
       centered(scenes[tuner.selected - 1].name, 121, 1);
       centered("Waiting for stream", 146, 1);
+      centered("Tap 5 times for setup", 164, 1);
       break;
     }
   }
@@ -340,7 +352,8 @@ void fetchFrame(uint32_t target, String &tag) {
   const uint8_t channel = target & 0xff;
   WiFiClient client;
   HTTPClient request;
-  if (!request.begin(client, scenes[channel - 1].url)) return;
+  String url = "http://" + IPAddress(activeRelayIP.load()).toString() + ":8806" + scenes[channel - 1].path;
+  if (!request.begin(client, url)) return;
   request.setConnectTimeout(850);
   request.setTimeout(1200);
   request.setReuse(false);
@@ -488,6 +501,13 @@ void receiveNetwork() {
     server.send(400, "text/plain", "Enter a 1-32 byte SSID and an 8-63 byte password (or blank for open Wi-Fi).");
     return;
   }
+  IPAddress address;
+  if (!address.fromString(server.arg("relay")) || uint32_t(address) == 0 ||
+      address[0] == 127 || address[0] >= 224) {
+    server.send(400, "text/plain", "Enter the Mac LAN IPv4 address printed by the relay.");
+    return;
+  }
+  credentials.relayIP = uint32_t(address);
   ssid.toCharArray(credentials.ssid, sizeof(credentials.ssid));
   password.toCharArray(credentials.password, sizeof(credentials.password));
   storeOnConnect = true;
@@ -508,11 +528,12 @@ void updateNetwork() {
   const bool connected = WiFi.status() == WL_CONNECTED;
   if (state == State::Connecting) {
     if (connected) {
+      activeRelayIP.store(credentials.relayIP);
       state = State::Online;
       updateFrameTarget();
       if (storeOnConnect) {
         const bool saved = settingsReady &&
-                           preferences.putBytes("wifi", &credentials, sizeof(credentials)) == sizeof(credentials);
+                           preferences.putBytes("network", &credentials, sizeof(credentials)) == sizeof(credentials);
         Serial.println(saved ? "Wi-Fi settings saved" : "Wi-Fi settings could not be saved");
         storeOnConnect = false;
       }
@@ -536,7 +557,17 @@ void updateNetwork() {
   }
 }
 
+void returnToSetup() {
+  connectQueued = false;
+  storeOnConnect = false;
+  setupFailed = false;
+  WiFi.disconnect();
+  showSetup();
+}
+
 void updateTouch() {
+  static uint8_t setupTaps = 0;
+  static uint32_t firstTap = 0;
   const bool touchLow = digitalRead(touchIrq) == LOW;
   if (touchLow && !lastTouchLow && millis() - lastTouch > 50) {
     uint8_t report[5];
@@ -544,6 +575,14 @@ void updateTouch() {
         Wire.readBytes(report, sizeof(report)) == sizeof(report) && report[0] == 1) {
       ++touchCount;
       lastTouch = millis();
+      if (!setupTaps || lastTouch - firstTap > 3000) {
+        setupTaps = 0;
+        firstTap = lastTouch;
+      }
+      if (state != State::Setup && ++setupTaps == 5) {
+        setupTaps = 0;
+        returnToSetup();
+      }
       Serial.printf("Touch %lu at %u,%u\n", (unsigned long)touchCount, report[2], report[4]);
     }
   }
@@ -574,6 +613,7 @@ void updateSerial() {
     if (command == "status") {
       reportHardware();
       if (setupActive) reportSetup();
+      if (state == State::Online) Serial.printf("Relay: %s:8806\n", IPAddress(activeRelayIP.load()).toString().c_str());
       if (state == State::Online) {
         Serial.printf("Wi-Fi connected, IP %s, Internet time %s\n",
                       WiFi.localIP().toString().c_str(), timeSynced ? "synced" : "pending");
@@ -591,13 +631,11 @@ void updateSerial() {
         Serial.println("Joining Wi-Fi");
       }
     } else if (command == "wifi-reset") {
-      if (settingsReady && preferences.isKey("wifi")) preferences.remove("wifi");
-      connectQueued = false;
-      storeOnConnect = false;
-      setupFailed = false;
-      credentials = {};
-      WiFi.disconnect();
-      showSetup();
+      if (settingsReady) {
+        preferences.remove("network");
+        if (preferences.isKey("wifi")) preferences.remove("wifi");
+      }
+      returnToSetup();
     }
     command = "";
   }
@@ -652,8 +690,8 @@ void setup() {
   esp_sntp_set_time_sync_notification_cb([](struct timeval *) {
     timeSynced = true;
   });
-  if (settingsReady && preferences.getBytesLength("wifi") == sizeof(credentials) &&
-      preferences.getBytes("wifi", &credentials, sizeof(credentials)) == sizeof(credentials) &&
+  if (settingsReady && preferences.getBytesLength("network") == sizeof(credentials) &&
+      preferences.getBytes("network", &credentials, sizeof(credentials)) == sizeof(credentials) &&
       credentials.ssid[0]) {
     beginConnection();
   } else {

@@ -14,7 +14,7 @@ if (!isIPv4(host) || host === '0.0.0.0' || !Number.isInteger(port) || port < 102
 }
 
 const settings = JSON.parse(readFileSync(join(__dirname, 'scenes.json'), 'utf8'));
-const staging = 'http://127.0.0.1:8805';
+const staging = 'http://127.0.0.1:' + (process.env.STAGING_PORT || 8805);
 const captureUrl = staging + '/web-tuner-capture';
 const size = 240;
 const scenes = [

@@ -1,6 +1,8 @@
+import { albumsResponse } from './album-catalog.js';
+
 const tideBase = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter';
 const sf = {lat:37.7749,lon:-122.4194};
-const agent = 'LiveDeskGrid/1.0 (https://live-desk-grid.maxtitov.chatgpt.site/)';
+const agent = 'WebTuner/1.0 (https://github.com/max-titov/web-tuner)';
 const pacific = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'});
 const offsetFormat = new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',timeZoneName:'longOffset'});
 const decimal = new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
@@ -263,7 +265,7 @@ async function dsn() {
 const routes = {seismic,tide,battery,planes,quake,birds,departures,bikes,iss,river,sightings,sfo,roads,radio,earth,daylight,launch,map,history,news,album,dsn};
 const cadences = {seismic:50,tide:90,battery:240,planes:160,quake:100,birds:120,departures:45,bikes:90,iss:20,river:240,sightings:500,sfo:90,roads:90,radio:45,earth:1500,daylight:850,launch:1500,map:250,history:1500,news:800,album:1500,dsn:35};
 export default {
-  async fetch(request) {
+  async fetch(request, html) {
     const url = new URL(request.url);
     if (request.method !== 'GET') return new Response(null,{status:405,headers:{Allow:'GET'}});
     if (url.pathname === '/') return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}});

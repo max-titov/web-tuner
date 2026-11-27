@@ -1,33 +1,49 @@
 # Web Tuner
 
-The XIAO ESP32-C3 plays one of five 240 × 240 Web Tuner Staging scenes on the round display. The LCD uses GC9A01 rotation 3 and 60% backlight PWM. The antenna uses D0, so keep the round display’s A0 battery-monitor switch off.
+A five-channel internet dial for the Seeed XIAO ESP32-C3 and 240 × 240 Round Display. Touching the wire on D0 changes channels. The Mac fetches live sources and renders them in Chrome. The dial requests the selected channel over local Wi-Fi. Both devices need power, and the Mac must stay awake.
 
-| Channel | Peak signal in ticks | Scene |
-| --- | ---: | --- |
-| 1 | 1500–1699 | Seismograph |
-| 2 | 1700–2599 | Pier 39 sea lions |
-| 3 | 2600–5099 | Picture of the Day |
-| 4 | 5100–7599 | Album Anniversaries |
-| 5 | 7600+ | Wikipedia Edits |
+## Run the five channels on a Mac
 
-The tuner opens after a 500 ms hold above its wake threshold. It uses 1400 ticks as the starting threshold for the 1350-tick resting reading and raises the wake and release thresholds if the antenna’s resting reading drifts upward. The selected channel keeps playing during the hold. The tuner previews the channel reached by the gesture’s peak and commits it after three readings within the release threshold. A peak below 1500 returns to the current channel. The dial starts on channel 1. The Mac relay keeps all five scenes ready while the dial fetches its selected channel.
-
-## Wi-Fi setup
-
-If the dial has saved Wi-Fi credentials, it uses them at boot. Otherwise, join **Web Tuner** using the password on the display and open **192.168.4.1**. Enter the network name and password for your 2.4 GHz Wi-Fi. Over USB serial, `status` shows the current channel and `wifi-reset` returns to Wi-Fi setup.
-
-## Mac relay
-
-Start the [Web Tuner Staging server](staging/README.md) on port 8805. Start the relay from this directory after installing its dependencies. Substitute the Mac’s LAN IP if it changes.
+Install Google Chrome, Node.js 20 or later (with npm), and Python 3. From the root of this checkout run the following commands.
 
 ```sh
-cd relay
-npm install
-npm start -- 192.168.4.95
+npm ci --prefix relay
+python3 start-mac.py
 ```
 
-The relay needs Google Chrome and serves RGB565 frames on port 8806. Its `scenes.json` retains the dial’s seismograph layout and sea lion crop. The other scenes use their Web Tuner Staging defaults. If the Mac’s LAN address changes, update the scene URLs in `firmware/WebTuner/WebTuner.ino`.
+Leave the terminal running. Open the [staging website](http://127.0.0.1:8805/) on the Mac to try the five scenes and adjust their layouts. The launcher prints the **Mac relay IP**. If the address belongs to a VPN or another interface, use `python3 start-mac.py --ip <Mac-Wi-Fi-IPv4>`. If macOS asks about incoming connections, allow Node on the local network. Plug the Mac into power for continuous use. To keep it awake while running the relay, launch it with `caffeinate -i python3 start-mac.py`.
 
-## Firmware
+Open `http://<Mac-relay-IP>:8806/preview.png` on another device on the same Wi-Fi. A strip of five scenes verifies that the Mac is reachable. Each live scene has its own endpoint. A picture in the strip alone does not prove every feed is live.
 
-Open `firmware/WebTuner/WebTuner.ino` with Espressif’s Arduino ESP32 core **3.0.5**, GFX Library for Arduino **1.4.9**, and the **XIAO_ESP32C3** board with USB CDC enabled. Leave flash erase disabled to preserve saved Wi-Fi credentials.
+## Set up the gifted dial
+
+The original firmware points at the maker's Mac. **Install the firmware in this repository once over USB** to choose a different relay in setup. Its first boot asks for the network and relay together. For the gifted board choose **XIAO_ESP32C3**, Espressif Arduino ESP32 core **3.0.5**, **GFX Library for Arduino 1.4.9**, USB CDC enabled, and leave flash erase disabled. Open `firmware/WebTuner/WebTuner.ino` in Arduino IDE, select its USB port, and upload. The hardware assumptions are the Seeed Round Display, D6 backlight and a D0 wire with the display's A0 battery-monitor switch off.
+
+1. Join the dial's **Web Tuner** Wi-Fi with the password on its screen. Open **http://192.168.4.1** in a browser on that device.
+2. Enter the recipient's **2.4 GHz Wi-Fi** name and password and the **Mac relay IP** printed by the launcher. The Mac and dial must be able to reach one another on the LAN.
+3. A failed join returns to setup after about 20 seconds. Settings are saved only after the dial joins Wi-Fi. A wrong relay IP can still be saved. Five quick taps on the round touchscreen within three seconds reopen setup, including while waiting for frames. A router DHCP reservation for the Mac keeps the relay IP stable.
+
+## Diagnose a blank or stalled channel
+
+- **Connecting to Wi-Fi** means the network join is in progress. On timeout, reconnect to the setup network and open the setup page again.
+- **Waiting for stream** means Wi-Fi joined. Verify the address, Mac power, firewall, and the preview from a second device. Guest Wi-Fi can isolate clients. HTTP 503 for one scene means its upstream feed is still warming up or unavailable. The other channels can keep working.
+- Over USB, open Serial Monitor at **115200**, with a newline ending. Send `status` for the relay IP, frame count, display state, antenna ticks, idle estimate and thresholds. Send `wifi-reset` to forget saved settings and reopen setup. The setup password appears in serial output during provisioning, so redact it before sharing logs.
+- To check an individual channel, substitute the Mac's address for `MAC_IP` below. A fresh full frame returns **HTTP 200 and 115200 bytes** (240 × 240 × two bytes). The five filenames are `seismograph`, `sea-lions`, `picture-of-the-day`, `album-anniversaries`, and `wikipedia-edits`.
+
+```sh
+curl -sS -o /dev/null -w '%{http_code} %{size_download}\n' http://MAC_IP:8806/sea-lions.rgb565
+```
+
+## Measure the antenna
+
+The number below the tuning waveform is the current charge time in **CPU ticks**. The channel label follows the **peak** for the current gesture. During release the number can fall while the label holds its selection. To measure idle without opening the tuner, leave the wire untouched and send `status` repeatedly over serial while online. Record the ordinary idle range, then the peaks for several gestures. Also try the final enclosure and power supply. USB grounding can affect the reading.
+
+For the original unit the idle reading was around 1350. The tuner opens after 500 ms above its wake threshold (initially 1400). It commits after three samples at or below release. From low to high, the peak thresholds are 1500 for the seismograph, 1700 for sea lions, 2600 for the daily photo, 5100 for album anniversaries, and 7600 for English Wikipedia edits. Below the first threshold the dial keeps its current channel. Small idle changes adjust wake and release automatically. If idle reaches the first channel or some channels are unreachable, use measured resting and gesture ranges to adjust `firmware/WebTuner/TunerSelection.h` and rebuild for that board.
+
+## Project layout
+
+- `firmware/WebTuner/` contains the production XIAO ESP32-C3 sketch and antenna thresholds.
+- `staging/` contains the browser editor, display-only pages, recorded seismic replay and decoder license. Browser controls save to the current browser profile. The relay uses its own Chrome session and loads its seismograph settings and sea-lion crop from `relay/scenes.json`.
+- `relay/` contains the Chrome capture process and RGB565 server. Only the staging site binds to loopback. The relay listens on the chosen LAN address.
+- `hardware/` contains the assembled Desk Alien STEP and the enclosure, bezel, display bracket, and leg STLs. Print three legs. This is the 8.5 mm display-stack design. The mechanical reference model uses an S3 outline, while the gifted firmware targets a C3.
+- `web/` is the original standalone browser grid. Run `node web/server.mjs` and open [the grid](http://127.0.0.1:8807/). It also includes earlier channel ideas. The physical dial uses the five pages in `staging/`.
